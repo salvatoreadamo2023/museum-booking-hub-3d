@@ -8,7 +8,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { caricaModelli, creaPersona, MATERIALI_CONDIVISI, TEXTURE_CONDIVISE, vestiPersona } from './persone'
 import { creaReperto } from './reperti3D'
 import { FRAMMENTO_CONO, FRAMMENTO_SCHERMO, frammentoProiezione, VERTICE_CONO, VERTICE_PROIEZIONE, VERTICE_SCHERMO } from './shader'
-import { blobTex, floorTex, haloTex, numeroTex, textTex, wallGlowTex } from './texture'
+import { blobTex, floorTex, haloTex, numeroTex, pannelloTex, textTex, titoloSchermoTex, wallGlowTex } from './texture'
 import { ease, rng } from './utilita'
 
 const V = THREE.Vector3
@@ -70,6 +70,8 @@ function disponiPosti(n, punti, limiti, seme) {
  */
 export async function creaSala(contenitore, { tour, reperti, occupati = [], selezionati = [], onPosto, onReperto, onPassaggio, onAvviso }) {
   const modelli = await caricaModelli() // prima i modelli: se il download fallisce non resta niente da liberare
+  // i pannelli e il titolo dello schermo usano il font Lora: aspetto che sia pronto, altrimenti il canvas userebbe Georgia
+  await document.fonts?.load('600 78px Lora').catch(() => {})
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }) // lancia un errore se manca WebGL
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25)) // oltre non si nota la differenza e la scheda video fatica di più
   renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -192,9 +194,20 @@ export async function creaSala(contenitore, { tour, reperti, occupati = [], sele
     const schermo = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), materialeSchermo)
     schermo.position.set(0, 2.75, zBack + 0.04)
     scena.add(schermo)
-    const cornice = new THREE.Mesh(new THREE.PlaneGeometry(sw + 0.16, sh + 0.16), new THREE.MeshStandardMaterial({ color: 0x02030a, roughness: 0.4 }))
-    cornice.position.set(0, 2.75, zBack + 0.035)
+    // cornice sottile scura con un filo di luce LED tutto intorno (il bagliore lo fa il bloom)
+    const cornice = new THREE.Mesh(new THREE.PlaneGeometry(sw + 0.24, sh + 0.24), new THREE.MeshStandardMaterial({ color: 0x0a0d16, metalness: 0.6, roughness: 0.35, envMap: ambiente }))
+    cornice.position.set(0, 2.75, zBack + 0.03)
     scena.add(cornice)
+    const filo = new THREE.Mesh(new THREE.PlaneGeometry(sw + 0.34, sh + 0.34), new THREE.MeshBasicMaterial({ color: LUCE.clone().lerp(new C(0xffffff), 0.35).multiplyScalar(1.6), toneMapped: false }))
+    filo.position.set(0, 2.75, zBack + 0.02)
+    scena.add(filo)
+    // titolo dell'itinerario in sovrimpressione, leggibile da tutta la sala
+    const titolo = new THREE.Mesh(
+      new THREE.PlaneGeometry(sw, sh),
+      new THREE.MeshBasicMaterial({ map: titoloSchermoTex(tour.titolo, 'Galleria Geologica · in sala ora', LUCE), color: 0xc8c8c8, transparent: true, depthWrite: false, toneMapped: false }),
+    )
+    titolo.position.set(0, 2.75, zBack + 0.05)
+    scena.add(titolo)
     const riflesso = new THREE.PointLight(LUCE, 18, 12, 1.6)
     riflesso.position.set(0, 2.6, zBack + 2.2)
     scena.add(riflesso)
@@ -210,12 +223,17 @@ export async function creaSala(contenitore, { tour, reperti, occupati = [], sele
         g.rotation.y = (-lato * Math.PI) / 2
         scena.add(g)
         pannelli.push({ x: (lato * W) / 2, z, nx: -lato, nz: 0 })
-        const sfondo = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.1), new THREE.MeshBasicMaterial({ map: alone, color: LUCE.clone().multiplyScalar(2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))
+        const sfondo = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 1.7), new THREE.MeshBasicMaterial({ map: alone, color: LUCE.clone().multiplyScalar(0.9), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }))
         sfondo.position.z = 0.01
         g.add(sfondo)
-        const reperto = reperti[indice++ % reperti.length]
-        const testo = textTex([reperto.nome, 'Scopri il reperto in sala'], { w: 512, h: 300, bg: '#060a16', fg: '#dbe6ff', font: '600 44px Inter, sans-serif' })
-        const pannello = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.0), new THREE.MeshBasicMaterial({ map: testo, toneMapped: false }))
+        const k = indice++
+        const contenuto =
+          k < reperti.length
+            ? { etichetta: `Teca ${k + 1}`, nome: reperti[k].nome, invito: 'Clicca la teca per la scheda', icona: reperti[k].tipo }
+            : { etichetta: 'Il percorso', nome: tour.titolo, invito: tour.durataMin ? `${tour.durataMin} minuti di visita` : 'Buona visita', icona: 'museo' }
+        const testo = pannelloTex({ ...contenuto, colore: LUCE })
+        testo.anisotropy = 8
+        const pannello = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.11), new THREE.MeshBasicMaterial({ map: testo, transparent: true, toneMapped: false }))
         pannello.position.z = 0.03
         g.add(pannello)
       }

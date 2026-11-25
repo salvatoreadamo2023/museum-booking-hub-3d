@@ -33,29 +33,47 @@ void main(){
 }`
 
 // Schermo sul fondo: tre animazioni diverse, una per tema (cristalli, strati geologici, fondale marino).
+// Colori morbidi e movimenti lenti, con un riflesso di vetro e una vignettatura leggera.
 export const FRAMMENTO_SCHERMO = `
 uniform float uT; uniform int uMode; uniform vec3 uCol; varying vec2 vUv;
 vec2 h2(vec2 p){ p=vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))); return fract(sin(p)*43758.5453); }
 float n2(vec2 p){ vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.-2.*f); return mix(mix(h2(i).x,h2(i+vec2(1,0)).x,u.x),mix(h2(i+vec2(0,1)).x,h2(i+vec2(1,1)).x,u.x),u.y); }
+float fbm(vec2 p){ float v=0., a=.5; for (int i=0;i<4;i++){ v+=a*n2(p); p*=2.03; a*=.5; } return v; }
 void main(){
   vec2 uv=vUv*vec2(2.6,1.); vec3 c;
-  if (uMode==0){ // cristalli: celle di Voronoi che pulsano
-    vec2 g=floor(uv*3.), f=fract(uv*3.); float md=8., md2=8.; vec2 mc;
-    for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++){ vec2 o=vec2(x,y), p=h2(g+o); p=.5+.5*sin(uT*.6+6.2831*p); float d=length(o+p-f); if (d<md){ md2=md; md=d; mc=g+o; } else if (d<md2) md2=d; }
-    float edge=smoothstep(.06,0.,md2-md); float hue=h2(mc).x; vec3 a=mix(vec3(.35,.2,.9),vec3(.2,.55,1.),hue);
-    c=a*(.25+.6*pow(1.-md,3.))+vec3(.8,.85,1.)*edge*.9;
-  } else if (uMode==1){ // strati geologici che scorrono
-    float y=vUv.y+.06*sin(uv.x*2.+uT*.3)+.03*n2(uv*4.+uT*.1); float b=floor(y*9.); float sh=h2(vec2(b,3.)).x;
-    vec3 a=mix(vec3(.45,.3,.18),vec3(.85,.65,.38),sh); a=mix(a,vec3(.2,.5,.45),step(.8,sh));
-    float line=smoothstep(.02,0.,abs(fract(y*9.)-.02)); float fos=smoothstep(.12,.0,length(fract(uv*vec2(1.2,2.)+vec2(uT*.02,0.))-.5))*step(.6,h2(floor(uv*vec2(1.2,2.))).x);
-    c=a*(.55+.4*n2(uv*20.))+vec3(1.)*line*.15+vec3(1.,.9,.7)*fos*.5;
-  } else { // fondale: caustiche e luce dall'alto
-    vec2 p=uv*3.; float s=0.; for (int i=0;i<3;i++){ p+=vec2(sin(p.y+uT*.4),cos(p.x+uT*.33)); s+=.33*sin(p.x+p.y); }
-    c=mix(vec3(0.,.08,.2),vec3(.05,.45,.75),vUv.y)+vec3(.5,.9,1.)*pow(abs(s),6.)*.6;
-    float ray=pow(max(0.,sin(vUv.x*14.+sin(uT*.2)*2.)),12.)*vUv.y; c+=vec3(.4,.8,1.)*ray*.25;
+  if (uMode==0){ // cristalli: sfaccettature che ruotano piano, bordi sottili e qualche scintilla
+    vec2 g=floor(uv*2.4), f=fract(uv*2.4); float md=8., md2=8.; vec2 mc;
+    for (int y=-1;y<=1;y++) for (int x=-1;x<=1;x++){ vec2 o=vec2(x,y), p=h2(g+o); p=.5+.4*sin(uT*.25+6.2831*p); float d=length(o+p-f); if (d<md){ md2=md; md=d; mc=g+o; } else if (d<md2) md2=d; }
+    float bordo=smoothstep(.035,0.,md2-md); float tono=h2(mc).x;
+    vec3 a=mix(vec3(.10,.12,.38),vec3(.30,.45,.95),tono); a=mix(a,vec3(.55,.35,.9),step(.8,tono));
+    float luce=.35+.65*smoothstep(1.,.0,md)*(.6+.4*sin(uT*.5+tono*6.));
+    c=mix(vec3(.02,.03,.09),a*luce,.9)+vec3(.75,.85,1.)*bordo*.55;
+    float sc=pow(max(0.,sin(uT*1.3+tono*40.)),40.)*smoothstep(.15,0.,md); c+=vec3(1.)*sc*.8;
+  } else if (uMode==1){ // sezione di roccia: strati morbidi che scorrono lentamente
+    float x=uv.x+uT*.025;
+    float y=vUv.y+.10*(fbm(vec2(x*.8,1.))-.5)+.025*sin(x*3.);
+    float s=y*6.; float b=floor(s); float t=fract(s);
+    vec3 pal[6]; pal[0]=vec3(.16,.13,.12); pal[1]=vec3(.38,.25,.17); pal[2]=vec3(.62,.42,.25); pal[3]=vec3(.80,.64,.42); pal[4]=vec3(.48,.50,.47); pal[5]=vec3(.88,.80,.64);
+    int i=int(mod(b,6.)); vec3 a=pal[0];
+    for (int k=0;k<6;k++) if (k==i) a=pal[k];
+    a*=.82+.28*smoothstep(0.,.6,t)*(1.-.4*smoothstep(.75,1.,t));
+    a*=.88+.24*fbm(vec2(x*9.,y*30.));
+    float linea=smoothstep(.03,0.,t)*.5;
+    float fossile=0.; vec2 q=fract(vec2(x*.9,y*1.5))-.5; vec2 id=floor(vec2(x*.9,y*1.5));
+    if (h2(id).x>.72){ float r=length(q); float ang=atan(q.y,q.x); fossile=smoothstep(.02,0.,abs(fract(log(r+.001)*2.2-ang/6.2831)-.5)*r)*smoothstep(.22,.18,r); }
+    float scan=exp(-pow((vUv.x-fract(uT*.05))*14.,2.));
+    c=a*.62+vec3(1.,.95,.85)*(linea*.18+fossile*.3)+uCol*scan*.1;
+  } else { // fondale marino: blu profondo, caustiche leggere, raggi dall'alto e bollicine
+    vec2 p=uv*2.2; float s=0.; for (int i=0;i<3;i++){ p+=vec2(sin(p.y*1.1+uT*.3),cos(p.x*.9+uT*.25)); s+=.33*sin(p.x+p.y); }
+    c=mix(vec3(.0,.04,.12),vec3(.03,.32,.55),pow(vUv.y,1.4))+vec3(.45,.85,1.)*pow(abs(s),8.)*.35*vUv.y;
+    float raggi=pow(max(0.,sin(vUv.x*10.+sin(uT*.15)*1.5)),16.)*smoothstep(.2,1.,vUv.y); c+=vec3(.35,.75,1.)*raggi*.2;
+    vec2 bq=vec2(uv.x*6.,vUv.y*3.-uT*.12); vec2 bi=floor(bq); vec2 bf=fract(bq)-.5;
+    float bolla=step(.82,h2(bi).x)*smoothstep(.06,.03,length(bf-(h2(bi+3.)-.5)*.5)); c+=vec3(.6,.9,1.)*bolla*.45;
   }
-  float vig=smoothstep(.0,.08,vUv.x)*smoothstep(1.,.92,vUv.x)*smoothstep(0.,.1,vUv.y)*smoothstep(1.,.9,vUv.y);
-  gl_FragColor=vec4(c*vig*1.25,1.);
+  float riflesso=smoothstep(.0,.25,vUv.y-vUv.x*.35+.05)*smoothstep(.5,.25,vUv.y-vUv.x*.35+.05)*.05;
+  float vig=smoothstep(0.,.05,vUv.x)*smoothstep(1.,.95,vUv.x)*smoothstep(0.,.07,vUv.y)*smoothstep(1.,.93,vUv.y);
+  vig*=.75+.25*(1.-length(vUv-.5));
+  gl_FragColor=vec4((c+riflesso)*vig*.9,1.);
 }`
 
 // Cono di luce del proiettore: più chiaro dove la superficie è vista di fronte.
