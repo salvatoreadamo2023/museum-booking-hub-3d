@@ -103,7 +103,24 @@ function testoSuggerimento(st) {
   <div ref="palco" class="palco">
     <div v-if="stato !== 'pronta'" class="caricamento">
       <template v-if="stato === 'caricamento'">
-        <div class="spinner"></div>
+        <div class="cristallo" aria-hidden="true">
+          <svg viewBox="0 0 40 64" width="30" height="48">
+            <defs>
+              <linearGradient id="cristallo-luce" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#fde7b8" />
+                <stop offset="1" stop-color="#d97706" />
+              </linearGradient>
+            </defs>
+            <polygon points="20,2 8,18 20,22" fill="#fbd38d" fill-opacity="0.75" />
+            <polygon points="20,2 20,22 32,18" fill="#fde7b8" fill-opacity="0.9" />
+            <polygon points="8,18 20,22 20,52 8,48" fill="#d97706" fill-opacity="0.55" />
+            <polygon points="20,22 32,18 32,48 20,52" fill="url(#cristallo-luce)" fill-opacity="0.8" />
+            <polygon points="8,48 20,52 20,62" fill="#b45309" fill-opacity="0.7" />
+            <polygon points="20,52 32,48 20,62" fill="#f59e0b" fill-opacity="0.7" />
+            <polygon points="20,2 32,18 32,48 20,62 8,48 8,18" fill="none" stroke="#f5c77e" stroke-width="1.2" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="ombra-cristallo" aria-hidden="true"></div>
         Preparo la sala…
       </template>
       <template v-else>Non riesco ad aprire la sala 3D: controlla che il browser abbia WebGL attivo e ricarica la pagina.</template>
@@ -187,16 +204,34 @@ function testoSuggerimento(st) {
   color: #8d97b3;
   font-size: 0.9rem;
 }
-.spinner {
-  width: 36px;
-  height: 36px;
-  border: 3px solid #1d2742;
-  border-top-color: #4c8dff;
-  border-radius: 50%;
-  animation: gira 0.8s linear infinite;
+/* Piccolo cristallo che ruota e fluttua al posto del cerchio di caricamento.
+   Anima solo transform e opacity: il browser lo muove anche mentre la sala sta compilando gli shader. */
+.cristallo {
+  width: 30px;
+  height: 48px;
+  filter: drop-shadow(0 0 8px rgba(245, 199, 126, 0.55));
+  animation: cristallo-gira 2.4s ease-in-out infinite;
 }
-@keyframes gira {
-  to { transform: rotate(360deg); }
+.cristallo svg { display: block; }
+.ombra-cristallo {
+  width: 26px;
+  height: 6px;
+  margin-top: -12px;
+  border-radius: 50%;
+  background: radial-gradient(rgba(245, 199, 126, 0.45), transparent 70%);
+  animation: cristallo-ombra 2.4s ease-in-out infinite;
+}
+@keyframes cristallo-gira {
+  0%, 100% { transform: perspective(200px) translateY(0) rotateY(-40deg); }
+  50% { transform: perspective(200px) translateY(-6px) rotateY(40deg); }
+}
+@keyframes cristallo-ombra {
+  0%, 100% { opacity: 1; transform: scaleX(1); }
+  50% { opacity: 0.5; transform: scaleX(0.7); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cristallo,
+  .ombra-cristallo { animation: none; }
 }
 .vetro {
   background: rgba(6, 10, 22, 0.85);

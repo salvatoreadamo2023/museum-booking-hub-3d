@@ -398,11 +398,27 @@ export async function creaSala(contenitore, { tour, reperti, occupati = [], sele
   aggiorna(occupati, selezionati, false)
 
   // Compilo gli shader prima del primo fotogramma: senza questo passaggio la pagina si blocca
-  // per qualche secondo al primo disegno (succede soprattutto su Windows)
+  // per qualche secondo al primo disegno (succede soprattutto su Windows).
+  // La scena non si disegna sullo schermo ma nel buffer dell'EffectComposer (senza tone mapping, colori lineari):
+  // sono shader diversi, quindi compilo con quel buffer attivo, altrimenti al primo disegno si ricompila tutto.
+  // Compilo anche le persone "vere" (posto scelto o occupato), così il primo clic su un posto non scatta.
+  const compilazioni = []
+  renderer.setRenderTarget(composer.readBuffer)
   try {
-    await renderer.compileAsync(mondo.scena, camera)
+    compilazioni.push(renderer.compileAsync(mondo.scena, camera))
+    mondo.seats.forEach((s) => vestiPersona(s.persona, 'vera', mondo.materialeFantasma))
+    compilazioni.push(renderer.compileAsync(mondo.scena, camera))
   } catch {
-    // se il browser non supporta la compilazione in parallelo si compila al primo fotogramma come prima
+    // se la compilazione anticipata non riesce, gli shader si compilano al primo fotogramma come prima
+  } finally {
+    mondo.seats.forEach((s) => vestiPersona(s.persona, s.st === 'free' ? 'fantasma' : 'vera', mondo.materialeFantasma))
+    renderer.setRenderTarget(null)
+  }
+  await Promise.all(compilazioni).catch(() => {})
+  try {
+    composer.render(0) // primo disegno (bagliore e uscita) mentre si vede ancora il caricamento
+  } catch {
+    // se fallisce qui, fallirà anche il ciclo di disegno: non blocco l'apertura
   }
 
   function sincronizzaProiezione() {

@@ -148,13 +148,15 @@ function adattaAnimazione(sorgente, clip, destinazione, fps = 30) {
 async function scarica() {
   const loader = new GLTFLoader()
   const modelli = []
-  const uomo = await loader.loadAsync(BASE + 'uomo.glb')
-  const clipUomo = await Promise.all(ANIM_UOMO.map((f) => clipDi(loader, f)))
+  // Tutti i file partono insieme invece che uno dopo l'altro: l'attesa è quella del file più grande, non la somma
+  const promessaUomo = Promise.all([loader.loadAsync(BASE + 'uomo.glb'), Promise.all(ANIM_UOMO.map((f) => clipDi(loader, f)))])
+  const promessaDonna = Promise.all([loader.loadAsync(BASE + 'donna.glb'), Promise.all(ANIM_DONNA.map((f) => clipDi(loader, f)))])
+  promessaDonna.catch(() => {}) // se fallisce prima l'uomo, l'errore della donna non resta "non gestito"
+  const [uomo, clipUomo] = await promessaUomo
   segnaCondivisi(uomo.scene)
   modelli.push({ scena: uomo.scene, scala: 1.76 / altezza(uomo.scene, 1.75), clip: clipUomo, tipo: 'uomo' })
   try {
-    const donna = await loader.loadAsync(BASE + 'donna.glb')
-    const clipDonna = await Promise.all(ANIM_DONNA.map((f) => clipDi(loader, f)))
+    const [donna, clipDonna] = await promessaDonna
     const adattate = clipDonna.map((c) => adattaAnimazione(uomo.scene, c, donna.scene))
     segnaCondivisi(donna.scene)
     modelli.push({ scena: donna.scene, scala: 1.68 / altezza(donna.scene, 1.7), clip: adattate, tipo: 'donna' })
