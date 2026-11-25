@@ -515,3 +515,8 @@ tbody tr:hover { background: rgba(255, 255, 255, 0.75); }
 /* con il testo più grande le tabelle restano dentro lo schermo anche su un portatile da 1366px */
 .card:has(> .tabella-scorrevole), .card:has(> table) { padding: 22px; }
 th, td { padding: 12px 9px; }
+
+/* pulsanti accanto al titolo della pagina (export) e azioni nelle righe del registro */
+.azioni-intestazione { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
+.azioni-riga { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.azioni-riga .btn-outline { white-space: nowrap; }

@@ -8,6 +8,7 @@ import IncassoChart from '@/components/charts/IncassoChart.vue'
 import { statsService } from '@/services/statsService'
 import { messaggioErrore } from '@/services/api'
 import { dataBreve, formatEuro, giornoBreve } from '@/utils/formatters'
+import { dataExcel, euro, nomeFile, rigaIntestazione, scaricaExcel } from '@/utils/excel'
 
 const periodo = ref('7giorni')
 const stats = ref(null)
@@ -44,17 +45,71 @@ const biglietti = computed(() => (stats.value?.andamento ?? []).map((g) => g.big
 const incassi = computed(() => (stats.value?.andamento ?? []).map((g) => Number(g.incasso)))
 const itinerari = computed(() => (stats.value?.itinerari ?? []).filter((i) => i.biglietti > 0))
 const vuoto = computed(() => stats.value && stats.value.biglietti === 0)
+const NOMI_PERIODO = { oggi: 'Oggi', '7giorni': 'Ultimi 7 giorni', mese: 'Ultimi 30 giorni' }
+const esportando = ref(false)
+
+// Export dei KPI del periodo scelto: un foglio con gli indicatori, uno giorno per giorno e uno per itinerario
+async function esporta() {
+  if (!stats.value || esportando.value) return
+  esportando.value = true
+  errore.value = ''
+  const s = stats.value
+  const perc = (v) => (v === null || v === undefined ? 'n.d.' : { value: v / 100, type: Number, format: '+0.0%;-0.0%;0.0%' })
+  try {
+    await scaricaExcel(
+      [
+        {
+          sheet: 'KPI',
+          columns: [{ width: 24 }, { width: 18 }, { width: 30 }],
+          data: [
+            rigaIntestazione(['Indicatore', 'Valore', 'Rispetto al periodo prima']),
+            ['Periodo', NOMI_PERIODO[periodo.value], null],
+            ['Incasso totale', euro(s.incasso), perc(s.incassoVariazione)],
+            ['Biglietti venduti', s.biglietti, perc(s.bigliettiVariazione)],
+            ['Ora di punta', s.oraDiPunta ?? '—', null],
+            ['Posti riservati', { value: (s.postiRiservatiPercentuale ?? 0) / 100, type: Number, format: '0.0%' }, `${s.postiRiservati} su ${s.postiTotali} posti`],
+          ],
+        },
+        {
+          sheet: 'Giorno per giorno',
+          columns: [{ width: 14 }, { width: 12 }, { width: 14 }],
+          data: [rigaIntestazione(['Data', 'Biglietti', 'Incasso']), ...(s.andamento ?? []).map((g) => [dataExcel(g.data), g.biglietti, euro(g.incasso)])],
+        },
+        {
+          sheet: 'Itinerari',
+          columns: [{ width: 34 }, { width: 12 }, { width: 14 }, { width: 14 }],
+          data: [
+            rigaIntestazione(['Itinerario', 'Biglietti', 'Incasso', 'Quota biglietti']),
+            ...(s.itinerari ?? []).map((i) => [i.titolo, i.biglietti, euro(i.incasso), { value: (i.percentuale ?? 0) / 100, type: Number, format: '0.0%' }]),
+          ],
+        },
+      ],
+      nomeFile(`KPI_${NOMI_PERIODO[periodo.value].replaceAll(' ', '_')}`),
+    )
+  } catch (e) {
+    console.error(e)
+    errore.value = 'Impossibile creare il file Excel'
+  } finally {
+    esportando.value = false
+  }
+}
+
 const COLORI = ['#b45309', '#0f766e', '#1e3a8a', '#475569', '#7c3aed', '#be123c']
 </script>
 
 <template>
   <section class="page-section active">
     <PageHeader title="Analytics & KPI" subtitle="Incassi e affluenza del museo">
-      <select v-model="periodo" class="select-inline" aria-label="Periodo">
-        <option value="oggi">Oggi</option>
-        <option value="7giorni">Ultimi 7 giorni</option>
-        <option value="mese">Ultimi 30 giorni</option>
-      </select>
+      <div class="azioni-intestazione">
+        <select v-model="periodo" class="select-inline" aria-label="Periodo">
+          <option value="oggi">Oggi</option>
+          <option value="7giorni">Ultimi 7 giorni</option>
+          <option value="mese">Ultimi 30 giorni</option>
+        </select>
+        <button class="btn-outline" :disabled="!stats || esportando" @click="esporta">
+          {{ esportando ? 'Preparo il file…' : '📥 Esporta Excel' }}
+        </button>
+      </div>
     </PageHeader>
     <p v-if="errore" class="form-error">{{ errore }}</p>
     <template v-if="stats">
