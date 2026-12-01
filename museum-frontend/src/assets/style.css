@@ -519,4 +519,7 @@ th, td { padding: 12px 9px; }
 /* pulsanti accanto al titolo della pagina (export) e azioni nelle righe del registro */
 .azioni-intestazione { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
 .azioni-riga { display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
-.azioni-riga .btn-outline { white-space: nowrap; }
+.azioni-riga .btn-outline { white-space: nowrap; padding: 5px 10px; font-size: 0.82rem; }
+
+/* fascia oraria scelta: resta arancione anche con il mouse sopra (prima il testo bianco spariva sullo sfondo chiaro) */
+.btn-outline.selected:hover:not(:disabled) { background: #9a4708; border-color: #9a4708; color: #ffffff; }

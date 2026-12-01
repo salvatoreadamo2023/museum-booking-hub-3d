@@ -120,15 +120,14 @@ async function salvata() {
       <div class="tabella-scorrevole">
         <table>
           <thead>
-            <tr><th>Codice</th><th>Visitatore</th><th>Itinerario</th><th>Data</th><th>Orario</th><th>Posti</th><th>Totale</th><th>Stato</th><th></th></tr>
+            <tr><th>Codice</th><th>Visitatore</th><th>Itinerario</th><th>Data e orario</th><th>Posti</th><th>Totale</th><th>Stato</th><th></th></tr>
           </thead>
           <tbody>
             <tr v-for="p in prenotazioni" :key="p.id">
               <td><strong class="codice">{{ p.codice }}</strong></td>
               <td>{{ p.utenteNome }}<br /><span class="testo-secondario">{{ p.utenteEmail }}</span></td>
               <td>{{ p.tour }}</td>
-              <td>{{ formatData(p.data) }}</td>
-              <td>{{ p.orario }}</td>
+              <td style="white-space: nowrap">{{ formatData(p.data) }}<br /><span class="testo-secondario">ore {{ p.orario }}</span></td>
               <td>{{ p.posti.map((s) => s.numero).join(', ') || '—' }}</td>
               <td>{{ formatEuro(p.totale) }}</td>
               <td><span class="badge" :class="stato(p).classe">{{ stato(p).testo }}</span></td>
@@ -141,7 +140,7 @@ async function salvata() {
                 </div>
               </td>
             </tr>
-            <tr v-if="!caricamento && prenotazioni.length === 0"><td colspan="9" class="empty-state">Nessuna prenotazione.</td></tr>
+            <tr v-if="!caricamento && prenotazioni.length === 0"><td colspan="8" class="empty-state">Nessuna prenotazione.</td></tr>
           </tbody>
         </table>
       </div>
