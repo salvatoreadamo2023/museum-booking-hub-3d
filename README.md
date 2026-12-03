@@ -138,7 +138,7 @@ Per un'eventuale installazione in produzione sono disponibili un esempio di conf
 
 Questo profilo prevede cookie utilizzabili solo tramite HTTPS, disabilita Swagger, riduce il livello di dettaglio dei log e limita l'accesso al backend al proxy locale.
 
-Gli avatar della sala 3D sono modelli di terze parti.
+Gli avatar della sala 3D provengono dalla Microsoft Rocketbox Avatar Library (licenza MIT); provenienza e licenza sono indicate in `ASSET-LICENSES.md`.
 
 ## Documentazione
 
