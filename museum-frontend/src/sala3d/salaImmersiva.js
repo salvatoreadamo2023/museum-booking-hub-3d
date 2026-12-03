@@ -391,12 +391,10 @@ export async function creaSala(contenitore, { tour, reperti, occupati = [], sele
     s.st = st
     vestiPersona(s.persona, st === 'free' ? 'fantasma' : 'vera', mondo.materialeFantasma)
     if (prima === 'fantasma' && st !== 'free') {
-      // la persona "si materializza" con una dissolvenza
+      // la persona "si materializza" con un bagliore che si spegne. Niente dissolvenza con la trasparenza:
+      // cambiare "transparent" obbliga la scheda video a compilare un altro shader, e su Windows il clic si bloccava per secondi
       s.persona.dissolvenza = 0
-      s.persona.parti.forEach((p) => {
-        p.vero.transparent = true
-        p.vero.opacity = 0
-      })
+      s.persona.parti.forEach((p) => p.vero.emissive.copy(mondo.materialeFantasma.emissive))
     }
   }
 
@@ -421,11 +419,17 @@ export async function creaSala(contenitore, { tour, reperti, occupati = [], sele
   // sono shader diversi, quindi compilo con quel buffer attivo, altrimenti al primo disegno si ricompila tutto.
   // Compilo anche le persone "vere" (posto scelto o occupato), così il primo clic su un posto non scatta.
   const compilazioni = []
+  const geoPasso = new THREE.PlaneGeometry(2, 2)
   renderer.setRenderTarget(composer.readBuffer)
   try {
     compilazioni.push(renderer.compileAsync(mondo.scena, camera))
     mondo.seats.forEach((s) => vestiPersona(s.persona, 'vera', mondo.materialeFantasma))
     compilazioni.push(renderer.compileAsync(mondo.scena, camera))
+    // anche gli shader del bagliore (8 programmi): al primo disegno si compilerebbero uno alla volta, bloccando la pagina
+    const scenaPassi = new THREE.Scene()
+    const materialiBagliore = [bagliore.materialHighPassFilter, ...bagliore.separableBlurMaterials, bagliore.compositeMaterial, bagliore.blendMaterial]
+    materialiBagliore.forEach((m) => scenaPassi.add(new THREE.Mesh(geoPasso, m)))
+    compilazioni.push(renderer.compileAsync(scenaPassi, camera))
   } catch {
     // se la compilazione anticipata non riesce, gli shader si compilano al primo fotogramma come prima
   } finally {
@@ -433,6 +437,7 @@ export async function creaSala(contenitore, { tour, reperti, occupati = [], sele
     renderer.setRenderTarget(null)
   }
   await Promise.all(compilazioni).catch(() => {})
+  geoPasso.dispose() // i materiali no: sono quelli del bagliore, li libera bagliore.dispose()
   try {
     composer.render(0) // primo disegno (bagliore e uscita) mentre si vede ancora il caricamento
   } catch {
@@ -562,10 +567,8 @@ export async function creaSala(contenitore, { tour, reperti, occupati = [], sele
       s.hover += ((passaggio === s && s.st !== 'occ' ? 1 : 0) - s.hover) * Math.min(1, dt * 10)
       if (s.persona.dissolvenza < 1) {
         s.persona.dissolvenza = Math.min(1, s.persona.dissolvenza + dt * 1.4)
-        s.persona.parti.forEach((p) => {
-          p.vero.opacity = s.persona.dissolvenza
-          if (s.persona.dissolvenza >= 1) p.vero.transparent = false
-        })
+        const luce = (1 - s.persona.dissolvenza) ** 2 * 1.6
+        s.persona.parti.forEach((p) => (p.vero.emissiveIntensity = luce))
       }
       s.numero.material.color.setHex(s.st === 'sel' ? 0x5dffb4 : s.st === 'occ' ? 0xff6f80 : 0xcfe0ff)
       s.numero.material.opacity = s.st === 'occ' ? 0.7 : 0.9 + 0.1 * s.hover
