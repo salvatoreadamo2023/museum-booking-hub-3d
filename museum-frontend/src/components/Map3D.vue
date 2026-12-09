@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { exhibitsData } from '@/data/exhibits'
 import { tariffaPredefinita } from '@/store/booking'
 import { formatData, formatEuro } from '@/utils/formatters'
+import { eUnder16, NOTA_UNDER16 } from '@/utils/tariffe'
 
 const props = defineProps({
   tour: { type: Object, required: true }, // itinerario (capienza, tariffe)
@@ -29,6 +30,10 @@ const prezzoDi = (posto) => props.tour.tariffe.find((t) => t.id === posto.tariff
 const totale = computed(() => props.selezionati.reduce((somma, p) => somma + prezzoDi(p), 0))
 const liberi = computed(() => props.tour.capienza - props.occupati.length)
 const prezzoBase = computed(() => tariffaPredefinita(props.tour)?.prezzo ?? 0)
+// la nota sulla tariffa Under 16 compare solo quando è scelta per almeno un posto
+const conUnder16 = computed(() =>
+  props.selezionati.some((p) => eUnder16(props.tour.tariffe.find((t) => t.id === p.tariffaId)?.nome)),
+)
 
 function mostraAvviso(testo) {
   avviso.value = testo
@@ -165,6 +170,7 @@ function testoSuggerimento(st) {
           </div>
         </div>
         <div v-else class="gruppo vuoto">Clicca una persona trasparente per scegliere il posto</div>
+        <p v-if="conUnder16" class="nota-tariffa">{{ NOTA_UNDER16 }}</p>
         <div class="gruppo">
           <b v-if="selezionati.length" class="totale">{{ formatEuro(totale) }}</b>
           <button class="pulsante" :disabled="!selezionati.length && !vistaPosto" @click="alternaVista">
@@ -280,6 +286,7 @@ function testoSuggerimento(st) {
   font-family: 'Inter', sans-serif;
   font-size: 14px;
 }
+.nota-tariffa { flex-basis: 100%; order: 10; margin: 0; font-size: 13px; line-height: 1.45; color: #dde3f0; }
 .totale { font-family: 'Lora', serif; font-size: 19px; font-variant-numeric: tabular-nums; }
 .pulsante {
   cursor: pointer;

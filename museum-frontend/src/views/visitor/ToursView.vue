@@ -6,6 +6,7 @@ import { tourService } from '@/services/tourService'
 import { messaggioErrore } from '@/services/api'
 import { iniziaPrenotazione } from '@/store/booking'
 import { formatEuro, oggiIso, oraAttuale } from '@/utils/formatters'
+import { eUnder16, NOTA_UNDER16 } from '@/utils/tariffe'
 import { precaricaSala } from '@/sala3d/precarica'
 import { session } from '@/store/session'
 
@@ -93,6 +94,7 @@ function vaiAllaMappa(tour) {
         {{ tour.durataMin }} min ·
         <span v-for="(t, k) in tour.tariffe" :key="t.id">{{ k ? ' · ' : '' }}{{ t.nome }} {{ formatEuro(t.prezzo) }}</span>
       </p>
+      <p v-if="tour.tariffe.some((t) => eUnder16(t.nome))" style="font-size: 0.85rem; color: #64748b; margin: -12px 0 20px">{{ NOTA_UNDER16 }}</p>
       <div style="font-size: 0.92rem; font-weight: 700; color: #1e293b; margin-bottom: 10px">Scegli una fascia oraria:</div>
       <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap">
         <button
