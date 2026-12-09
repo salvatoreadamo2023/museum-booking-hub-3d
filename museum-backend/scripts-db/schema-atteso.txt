@@ -1,0 +1,78 @@
+CHIAVE_ESTERNA feedback.FKjjs5twfovpigo8oo7r876ytok (reservation_id) -> reservations(id)
+CHIAVE_ESTERNA feedback.FKpwwmhguqianghvi1wohmtsm8l (user_id) -> users(id)
+CHIAVE_ESTERNA feedback.FKtltjl23kr9e0eensckf2dv0ug (tour_id) -> tours(id)
+CHIAVE_ESTERNA reservation_seats.FK755roqq37bto59vxaxis9x3nt (reservation_id) -> reservations(id)
+CHIAVE_ESTERNA reservation_seats.FKgvsxrxiesik6y3nwfacvmyvpn (tour_id) -> tours(id)
+CHIAVE_ESTERNA reservation_seats.FKl5tia9au0mkmql5x6l3fnfuy0 (tariffa_id) -> tariffe(id)
+CHIAVE_ESTERNA reservations.FK57rf27gu2ycqpy0b7tvdjbjjd (tour_id) -> tours(id)
+CHIAVE_ESTERNA reservations.FKb5g9io5h54iwl2inkno50ppln (user_id) -> users(id)
+CHIAVE_ESTERNA tour_slots.FK8r9i89ebb2cnbd6s36l0aq24w (tour_id) -> tours(id)
+COLONNA feedback.commento varchar(1000) NOT NULL
+COLONNA feedback.created_at datetime(6) NOT NULL
+COLONNA feedback.id bigint NOT NULL auto_increment
+COLONNA feedback.reservation_id bigint NULL
+COLONNA feedback.tour_id bigint NOT NULL
+COLONNA feedback.user_id bigint NOT NULL
+COLONNA feedback.voto int NOT NULL
+COLONNA reservation_seats.data_visita date NOT NULL
+COLONNA reservation_seats.id bigint NOT NULL auto_increment
+COLONNA reservation_seats.numero_posto int NOT NULL
+COLONNA reservation_seats.orario time(6) NOT NULL
+COLONNA reservation_seats.prezzo_applicato decimal(8,2) NOT NULL
+COLONNA reservation_seats.reservation_id bigint NOT NULL
+COLONNA reservation_seats.tariffa_id bigint NOT NULL
+COLONNA reservation_seats.tour_id bigint NOT NULL
+COLONNA reservations.codice varchar(20) NOT NULL
+COLONNA reservations.created_at datetime(6) NOT NULL
+COLONNA reservations.data_visita date NOT NULL
+COLONNA reservations.id bigint NOT NULL auto_increment
+COLONNA reservations.orario time(6) NOT NULL
+COLONNA reservations.stato enum('ANNULLATA','CONFERMATA') NOT NULL
+COLONNA reservations.tour_id bigint NOT NULL
+COLONNA reservations.user_id bigint NOT NULL
+COLONNA sessioni.creata_il datetime(6) NOT NULL
+COLONNA sessioni.id varchar(36) NOT NULL
+COLONNA sessioni.revocata bit(1) NOT NULL
+COLONNA sessioni.scade_il datetime(6) NOT NULL
+COLONNA sessioni.user_id bigint NOT NULL
+COLONNA tariffe.id bigint NOT NULL auto_increment
+COLONNA tariffe.nome varchar(50) NOT NULL
+COLONNA tariffe.predefinita bit(1) NOT NULL
+COLONNA tariffe.sconto_percentuale int NOT NULL
+COLONNA tour_slots.attivo bit(1) NOT NULL
+COLONNA tour_slots.id bigint NOT NULL auto_increment
+COLONNA tour_slots.orario time(6) NOT NULL
+COLONNA tour_slots.tour_id bigint NOT NULL
+COLONNA tours.capienza int NOT NULL
+COLONNA tours.descrizione varchar(500) NULL
+COLONNA tours.durata_min int NOT NULL
+COLONNA tours.id bigint NOT NULL auto_increment
+COLONNA tours.prezzo decimal(8,2) NOT NULL
+COLONNA tours.titolo varchar(150) NOT NULL
+COLONNA users.created_at datetime(6) NOT NULL
+COLONNA users.email varchar(150) NOT NULL
+COLONNA users.id bigint NOT NULL auto_increment
+COLONNA users.nome varchar(100) NOT NULL
+COLONNA users.password_hash varchar(100) NOT NULL
+COLONNA users.ruolo enum('ADMIN','VISITATORE') NOT NULL
+COLONNA users.stato enum('ATTIVO','SOSPESO') NOT NULL
+INDICE feedback.FKpwwmhguqianghvi1wohmtsm8l (user_id)
+INDICE feedback.FKtltjl23kr9e0eensckf2dv0ug (tour_id)
+INDICE feedback.PRIMARY UNIQUE (id)
+INDICE feedback.uk_feedback_prenotazione UNIQUE (reservation_id)
+INDICE reservation_seats.FK755roqq37bto59vxaxis9x3nt (reservation_id)
+INDICE reservation_seats.FKl5tia9au0mkmql5x6l3fnfuy0 (tariffa_id)
+INDICE reservation_seats.PRIMARY UNIQUE (id)
+INDICE reservation_seats.uk_seat_slot_posto UNIQUE (tour_id,data_visita,orario,numero_posto)
+INDICE reservations.FKb5g9io5h54iwl2inkno50ppln (user_id)
+INDICE reservations.idx_res_tour_data_orario (tour_id,data_visita,orario)
+INDICE reservations.PRIMARY UNIQUE (id)
+INDICE reservations.UKfwct4sodlnl9ry43njnspqq1o UNIQUE (codice)
+INDICE sessioni.PRIMARY UNIQUE (id)
+INDICE tariffe.PRIMARY UNIQUE (id)
+INDICE tariffe.UKbf9s4ky5xxj6t1cypxgc93k39 UNIQUE (nome)
+INDICE tour_slots.PRIMARY UNIQUE (id)
+INDICE tour_slots.uk_slot_tour_orario UNIQUE (tour_id,orario)
+INDICE tours.PRIMARY UNIQUE (id)
+INDICE users.PRIMARY UNIQUE (id)
+INDICE users.UK6dotkott2kjsp8vw4d0m25fb7 UNIQUE (email)

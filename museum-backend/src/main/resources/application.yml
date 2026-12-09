@@ -11,9 +11,23 @@ spring:
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
+  # Lo schema del database lo gestisce Flyway (src/main/resources/db/migration), non piu' Hibernate.
+  # Primo avvio su database vuoto: Flyway esegue V1 e crea le tabelle.
+  # Database gia' esistente (creato prima di Flyway): al primo avvio impostare FLYWAY_BASELINE=true
+  # dopo aver fatto il backup e il controllo descritti in DECISIONS.md; poi rimuovere la variabile.
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: ${FLYWAY_BASELINE:false}
+    baseline-version: 1
+    baseline-description: schema esistente prima di Flyway
+    clean-disabled: true
+    validate-on-migrate: true
+
   jpa:
     hibernate:
-      ddl-auto: update
+      # Hibernate non modifica piu' le tabelle: controlla solo che corrispondano alle entity
+      ddl-auto: validate
     show-sql: false
     open-in-view: false
 

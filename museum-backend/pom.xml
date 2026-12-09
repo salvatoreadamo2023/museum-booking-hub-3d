@@ -43,6 +43,16 @@
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- Flyway: versioni dello schema del database (migrazioni in src/main/resources/db/migration).
+             Versione gestita da Spring Boot 3.4.2; flyway-mysql serve per MySQL 8. -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-mysql</artifactId>
+        </dependency>
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
@@ -103,4 +113,4 @@
             </plugin>
         </plugins>
     </build>
-</project>
+</project>

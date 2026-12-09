@@ -7,3 +7,6 @@ dist/
 *.class
 HELP.md
 asset-cc0/
+# backup del database e controlli dello schema (contengono dati degli utenti)
+backup-*.sql
+schema-attuale.txt

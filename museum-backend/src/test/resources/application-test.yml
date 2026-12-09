@@ -5,6 +5,10 @@ spring:
     username: sa
     password: ""
     driver-class-name: org.h2.Driver
+  # Nei test il database H2 in memoria nasce vuoto a ogni esecuzione e lo crea Hibernate dalle entity:
+  # la migrazione V1 usa sintassi MySQL (enum, ENGINE, COLLATE) che H2 non accetta, quindi Flyway qui e' spento.
+  flyway:
+    enabled: false
   jpa:
     hibernate:
       ddl-auto: create-drop
