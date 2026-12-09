@@ -26,9 +26,11 @@ jobs:
           java-version: '17'
           cache: maven
 
-      # mvnw nel repository non ha il permesso di esecuzione: lo lancio con sh
+      # Uso il Maven gia' installato sui runner di GitHub invece del wrapper:
+      # il wrapper scarica Maven con un solo tentativo e fallisce se Maven Central
+      # risponde "troppe richieste" (429); Maven invece ritenta da solo.
       - name: Test
-        run: sh ./mvnw -B -ntp test
+        run: mvn -B -ntp test
 
       - name: Report dei test (se qualcosa fallisce)
         if: failure()
