@@ -59,7 +59,9 @@ Su Windows si può usare:
 .\mvnw spring-boot:run
 ```
 
-Il backend sarà disponibile su `http://localhost:8080`. Al primo avvio vengono create le tabelle, inizializzate le tariffe e creato l'account amministratore utilizzando i dati inseriti nel file `.env`.
+Il backend sarà disponibile su `http://localhost:8080`. Al primo avvio, su un database vuoto, Flyway crea le tabelle; poi vengono inizializzate le tariffe e creato l'account amministratore utilizzando i dati inseriti nel file `.env`.
+
+Se il database esiste già da una versione precedente al passaggio a Flyway, prima del primo avvio va seguita la procedura di baseline descritta in `DECISIONS.md` (sezione 8).
 
 Le API possono essere consultate da Swagger all'indirizzo:
 
@@ -105,10 +107,10 @@ La sezione dedicata alle prestazioni permette infine di controllare CPU, memoria
 ## Tecnologie utilizzate
 
 - **Backend:** Java 17, Spring Boot, Spring Security, Spring Data JPA e API REST.
-- **Database:** MySQL 8; H2 per i test automatici.
+- **Database:** MySQL 8 con migrazioni Flyway; H2 per i test automatici.
 - **Frontend:** Vue 3, Vite e Vue Router.
 - **Grafica 3D:** Three.js.
-- **Grafici, ricevute ed export:** Chart.js, jsPDF e write-excel-file.
+- **Grafici, ricevute ed export:** Chart.js, jsPDF (con QR code generato da `qrcode`) e write-excel-file.
 - **Test:** JUnit 5, MockMvc e Spring Security Test.
 - **Ambiente locale:** Docker e Docker Compose.
 
@@ -123,6 +125,8 @@ I test automatici del backend si possono eseguire dalla cartella `museum-backend
 Il backend dispone di 134 test automatici, eseguiti durante le diverse fasi di sviluppo. I test utilizzano H2 in memoria e non richiedono l'avvio di MySQL.
 
 Gli screenshot delle verifiche effettuate sono raccolti nella cartella `screenshots/`.
+
+A ogni push e pull request verso `main`, GitHub Actions (`.github/workflows/ci.yml`) esegue automaticamente i test del backend e la build del frontend.
 
 Per controllare la compilazione del frontend, dalla cartella `museum-frontend` eseguire:
 

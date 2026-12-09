@@ -32,6 +32,7 @@ Altre scelte relative ai dati sono:
 
 - **Prezzo della prenotazione:** il prezzo applicato viene salvato insieme al posto prenotato. In questo modo, una modifica successiva al prezzo dell'itinerario non altera gli importi delle prenotazioni già effettuate.
 - **Tariffe:** sono gestite attraverso una tabella dedicata. Le tariffe iniziali sono Intero e Under 16, con riduzione del 50%.
+- **Regola della tariffa Under 16:** la prenotazione resta completamente libera. Il visitatore può scegliere la tariffa Under 16 senza indicare data di nascita, documenti o autocertificazioni, e il backend non fa controlli anagrafici. L'eventuale verifica dell'età è lasciata al personale all'ingresso: se il visitatore non ha diritto alla riduzione, può essere richiesto il pagamento della differenza. È una scelta organizzativa, per non chiedere dati personali che il sistema non ha bisogno di conservare. La regola è indicata nella pagina degli itinerari, nella sala 3D quando si sceglie la tariffa Under 16 e nella ricevuta PDF delle prenotazioni che la contengono. Il calcolo dei prezzi non è cambiato.
 - **Fasce orarie:** ogni itinerario può avere più fasce orarie e una capienza compresa tra 1 e 20 posti.
 - **Disponibilità:** i posti liberi vengono ricavati dalle prenotazioni presenti, evitando di mantenere un contatore separato che potrebbe non essere aggiornato correttamente.
 
@@ -101,6 +102,7 @@ Alcune scelte hanno riguardato soprattutto la gestione delle richieste e la navi
 - **Navigazione:** le pagine vengono caricate quando necessario e il router controlla il ruolo dell'utente prima di consentire l'accesso alle relative sezioni. La verifica dei permessi rimane comunque responsabilità del backend.
 - **Paginazione:** le liste di prenotazioni, utenti, itinerari e feedback utilizzano la paginazione lato server. Il composable `usePaginazione` gestisce inoltre le risposte in modo da evitare che risultati di richieste precedenti sovrascrivano quelli più recenti.
 - **Export in Excel:** il file dei KPI e quello delle prenotazioni vengono creati direttamente nel browser con la libreria `write-excel-file`, scaricata solo quando si preme "Esporta". Non è stato necessario aggiungere API: per le prenotazioni il frontend richiede tutte le pagine del registro (100 righe alla volta, il massimo consentito) e scarta eventuali doppioni. Importi e date sono salvati come numeri e date veri, così in Excel si possono sommare, filtrare e ordinare.
+- **QR code nella ricevuta:** la ricevuta PDF contiene un QR code vero, generato con la libreria `qrcode` e leggibile da qualsiasi app. Contiene soltanto il codice della prenotazione (es. `MBH-6436`), nessun dato personale. È disegnato come vettore direttamente nel PDF, quindi resta nitido anche in stampa. Il sistema di lettura agli ingressi non fa parte del progetto: il QR serve a ritrovare velocemente la prenotazione. Come sviluppo successivo il QR potrebbe aprire la ricevuta o la pagina della prenotazione, con accesso protetto da login: servirebbe però il sito pubblicato online e un'API che produca la ricevuta lato server.
 - **Recupero della ricevuta:** l'amministratore può ristampare dal registro la stessa ricevuta PDF del visitatore, anche per le prenotazioni annullate. Insieme alla reimpostazione della password dalla gestione utenti, copre i casi in cui il visitatore perde qualcosa.
 
 ## 6. Sviluppo della sala 3D
@@ -141,7 +143,17 @@ L'utilizzo dello stesso dominio per frontend e backend permette di semplificare 
 
 Il backend ha inoltre un profilo `prod` (`application-prod.yml`), attivabile con `SPRING_PROFILES_ACTIVE=prod`: riduce il dettaglio dei log, invia i cookie solo su HTTPS, disattiva Swagger e mette il backend in ascolto solo sulla macchina locale, così le richieste passano necessariamente da Nginx e dai suoi limiti.
 
-Restano possibili miglioramenti per un ambiente reale: migrazioni del database con Flyway o Liquibase al posto dell'aggiornamento automatico dello schema, connessione cifrata (TLS) verso un database remoto e un archivio condiviso, come Redis, per i limiti dei tentativi con più istanze.
+### Migrazioni del database con Flyway
+
+Lo schema del database è gestito con Flyway e non più con l'aggiornamento automatico di Hibernate (`ddl-auto: update`), che in produzione può applicare modifiche non controllate. Hibernate ora è impostato su `validate`: all'avvio controlla che le tabelle corrispondano alle entity e, se non è così, il backend non parte invece di modificare lo schema.
+
+- **Migrazione iniziale:** `V1__schema_iniziale.sql` (in `museum-backend/src/main/resources/db/migration`) riproduce esattamente lo schema che Hibernate aveva creato, compresi tipi, vincoli e nomi dei vincoli. L'ho verificato su un MySQL 8 di prova, ricostruendo lo schema come si era formato nella storia del progetto e confrontandolo con quello creato da V1: le due versioni sono identiche.
+- **Primo avvio su database vuoto:** Flyway esegue V1 e crea le tabelle; poi l'applicazione inserisce le tariffe e l'amministratore come prima.
+- **Database già esistente:** V1 non deve essere eseguito, perché le tabelle ci sono già. Se Flyway trova un database con tabelle ma senza la propria tabella di storico, si ferma con un errore e non modifica niente. Per il passaggio si fa una sola volta la "baseline": dopo il backup e il controllo dello schema (`scripts-db/verifica-schema.sql`, da confrontare con `scripts-db/schema-atteso.txt`), si avvia il backend con `FLYWAY_BASELINE=true`. Flyway registra il database come già alla versione 1, senza toccare tabelle e dati, poi la variabile va rimossa. La baseline automatica non è attiva di default proprio per non segnare come "a posto" un database diverso da quello atteso.
+- **Modifiche future:** ogni cambiamento allo schema va in un nuovo file (`V2__...`, `V3__...`); i file già applicati non si modificano, altrimenti Flyway segnala la differenza e blocca l'avvio. Il comando `clean`, che cancellerebbe tutto, è disattivato.
+- **Test:** i test automatici usano H2 in memoria, che non accetta la sintassi MySQL di V1 (tipi `enum`, `ENGINE`); per questo nei test Flyway è spento e lo schema lo crea Hibernate dalle entity, come prima. V1 è stata provata su MySQL 8.
+
+Restano possibili miglioramenti per un ambiente reale: connessione cifrata (TLS) verso un database remoto e un archivio condiviso, come Redis, per i limiti dei tentativi con più istanze.
 
 Si tratta di una configurazione di riferimento per un possibile deployment, non di un servizio già distribuito in produzione.
 
@@ -168,6 +180,7 @@ L'IA è stata utilizzata inoltre per la fase di ricerca di possibili bug applica
 5. **Revisioni del codice:** confronto con una seconda revisione tecnica, che ha permesso di individuare ulteriori aspetti da migliorare. Tra le correzioni effettuate ci sono la gestione atomica dei limiti di login, il raggruppamento degli indirizzi IPv6, il controllo dei proxy fidati e la validazione della lunghezza delle password.
 6. **Controllo dei problemi:** analisi e correzione dei bug individuati durante le verifiche delle singole fasi.
 7. **Gestione delle credenziali:** verifica che il file `.env` e i relativi segreti non venissero inseriti nel repository.
+8. **Integrazione continua:** il workflow GitHub Actions `.github/workflows/ci.yml` parte a ogni push e pull request verso `main`. Esegue i test Maven del backend con Java 17 e la build di produzione del frontend con Node.js 22. Non usa password né segreti: i test girano su H2 in memoria, quindi non serve un database MySQL.
 
 ## 12. Problematiche risolte
 

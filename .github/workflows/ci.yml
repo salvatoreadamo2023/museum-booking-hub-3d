@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend - test Maven
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: museum-backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      # mvnw nel repository non ha il permesso di esecuzione: lo lancio con sh
+      - name: Test
+        run: sh ./mvnw -B -ntp test
+
+      - name: Report dei test (se qualcosa fallisce)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: museum-backend/target/surefire-reports/
+
+  frontend:
+    name: Frontend - build di produzione
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: museum-frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      # Vite 8 richiede Node 20.19+ o 22.12+
+      - name: Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: museum-frontend/package-lock.json
+
+      - name: Dipendenze
+        run: npm ci
+
+      # VITE_API_BASE_URL serve solo all'app in esecuzione: per la build basta un valore di esempio, non segreto
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: http://localhost:8080/api
