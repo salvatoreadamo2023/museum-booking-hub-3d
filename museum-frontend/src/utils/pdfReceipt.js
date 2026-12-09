@@ -1,9 +1,11 @@
 import { descrizionePosti, formatDataOra, formatEuro } from './formatters'
+import { eUnder16, NOTA_UNDER16 } from './tariffe'
 
 /** Ricevuta PDF di una prenotazione (stesso aspetto del prototipo). */
 export async function scaricaRicevuta(prenotazione, titolare) {
-  // jsPDF è pesante: lo scarico solo quando serve davvero una ricevuta
-  const { jsPDF } = await import('jspdf')
+  // jsPDF e la libreria del QR sono pesanti: le scarico solo quando serve davvero una ricevuta
+  const [{ jsPDF }, moduloQr] = await Promise.all([import('jspdf'), import('qrcode')])
+  const QRCode = moduloQr.default ?? moduloQr // libreria CommonJS: a seconda del bundler arriva come default
   const doc = new jsPDF()
   const posti = descrizionePosti(prenotazione.posti)
   const tariffe = Object.entries(
@@ -54,7 +56,8 @@ export async function scaricaRicevuta(prenotazione, titolare) {
   doc.setTextColor(15, 23, 42)
   doc.line(15, 108, 195, 108)
 
-  // QR Code Fittizio (Disegnato Vettoriale)
+  // QR code vero, leggibile da qualsiasi app: contiene SOLO il codice della prenotazione (es. MBH-6436),
+  // nessun dato personale. È disegnato come vettore (un quadratino per modulo), quindi resta nitido in stampa.
   doc.setFont('helvetica', 'bold')
   doc.text("PASS D'INGRESSO / QR CODE:", 15, 120)
 
@@ -62,33 +65,34 @@ export async function scaricaRicevuta(prenotazione, titolare) {
   const startY = 126
   const size = 40
 
-  doc.setFillColor(248, 250, 252)
+  // sfondo bianco e cornice: il bianco attorno al codice (zona di rispetto) serve ai lettori per trovarlo
+  doc.setFillColor(255, 255, 255)
   doc.rect(startX, startY, size, size, 'F')
   doc.setDrawColor(15, 23, 42)
   doc.rect(startX, startY, size, size, 'S')
 
-  // Finder Patterns
-  const finder = (x, y) => {
-    doc.setFillColor(15, 23, 42)
-    doc.rect(x, y, 10, 10, 'F')
-    doc.setFillColor(255, 255, 255)
-    doc.rect(x + 2, y + 2, 6, 6, 'F')
-    doc.setFillColor(15, 23, 42)
-    doc.rect(x + 4, y + 4, 2, 2, 'F')
-  }
-  finder(startX + 3, startY + 3)
-  finder(startX + 27, startY + 3)
-  finder(startX + 3, startY + 27)
-
-  // Moduli / Pixel Fittizi
+  const qr = QRCode.create(prenotazione.codice, { errorCorrectionLevel: 'M' })
+  const moduli = qr.modules.size
+  const margine = 4 // moduli bianchi su ogni lato, come chiede lo standard QR
+  const lato = size / (moduli + margine * 2)
   doc.setFillColor(15, 23, 42)
-  const pixel = [
-    [16, 5], [20, 5], [22, 7], [18, 9],
-    [5, 16], [7, 18], [9, 16], [16, 16], [20, 18], [24, 16],
-    [16, 22], [18, 20], [22, 22], [24, 24],
-    [28, 16], [30, 18], [32, 22], [28, 28],
-  ]
-  pixel.forEach(([x, y]) => doc.rect(startX + x, startY + y, 2, 2, 'F'))
+  // ogni tratto orizzontale di moduli neri diventa un solo rettangolo: niente righine bianche tra moduli vicini
+  for (let r = 0; r < moduli; r++) {
+    for (let c = 0; c < moduli; c++) {
+      if (!qr.modules.get(r, c)) continue
+      const inizio = c
+      while (c + 1 < moduli && qr.modules.get(r, c + 1)) c++
+      doc.rect(startX + (margine + inizio) * lato, startY + (margine + r) * lato, (c - inizio + 1) * lato, lato, 'F')
+    }
+  }
+
+  // Tariffa Under 16: nessuna verifica online, l'eventuale controllo è all'ingresso (accanto al QR, il resto non si sposta)
+  if (prenotazione.posti.some((p) => eUnder16(p.tariffa))) {
+    doc.setFont('helvetica', 'normal')
+    doc.setFontSize(9)
+    doc.setTextColor(71, 85, 105)
+    doc.text(doc.splitTextToSize(NOTA_UNDER16, 125), 65, 132)
+  }
 
   // Note di pie' pagina
   doc.setFont('helvetica', 'italic')
