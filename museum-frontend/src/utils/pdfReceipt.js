@@ -59,7 +59,7 @@ export async function scaricaRicevuta(prenotazione, titolare) {
   // QR code vero, leggibile da qualsiasi app: contiene SOLO il codice della prenotazione (es. MBH-6436),
   // nessun dato personale. È disegnato come vettore (un quadratino per modulo), quindi resta nitido in stampa.
   doc.setFont('helvetica', 'bold')
-  doc.text("PASS D'INGRESSO / QR CODE:", 15, 120)
+  doc.text('CODICE DELLA PRENOTAZIONE (QR CODE):', 15, 120)
 
   const startX = 15
   const startY = 126
@@ -98,7 +98,7 @@ export async function scaricaRicevuta(prenotazione, titolare) {
   doc.setFont('helvetica', 'italic')
   doc.setFontSize(8)
   doc.setTextColor(100, 116, 139)
-  doc.text("Mostra questo QR Code al tornello all'ingresso del museo.", 15, 174)
+  doc.text("Mostra questa ricevuta al personale all'ingresso del museo.", 15, 174)
   doc.text('Galleria Geologica — Museum Booking Hub 3D', 15, 179)
 
   doc.save(`Dettaglio_Prenotazione_${prenotazione.codice}.pdf`)
